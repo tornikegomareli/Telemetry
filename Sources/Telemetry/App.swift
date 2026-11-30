@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 @main
@@ -40,6 +41,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.delegate = self
         monitor.start()
         updater.start()
+        openAtLoginOnFirstLaunch()
+    }
+
+    /// Turns on Open at login once, the first time the app runs from /Applications.
+    /// After that the checkbox in the panel owns the setting.
+    private func openAtLoginOnFirstLaunch() {
+        let key = "didRegisterLoginItem"
+        guard !UserDefaults.standard.bool(forKey: key),
+              Bundle.main.bundleURL.path.hasPrefix("/Applications/"),
+              (try? SMAppService.mainApp.register()) != nil
+        else { return }
+        UserDefaults.standard.set(true, forKey: key)
     }
 
     @objc private func togglePanel() {
