@@ -42,9 +42,10 @@ struct HardwareTests {
         let directory = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]))
         let monitor = Monitor()
         monitor.isPanelOpen = true
-        for _ in 0..<6 {
+        // Enough samples to fill the graphs.
+        for _ in 0..<60 {
             monitor.tick()
-            try await Task.sleep(for: .milliseconds(500))
+            try await Task.sleep(for: .milliseconds(300))
         }
         for scheme in [ColorScheme.dark, .light] {
             try save(MenuBarLabel(monitor: monitor).padding(4), scheme: scheme, to: directory.appending(path: "label-\(scheme).png"))
@@ -52,12 +53,18 @@ struct HardwareTests {
         }
     }
 
+    /// Draws through AppKit, so native controls such as the segmented picker render too.
     private func save(_ view: some View, scheme: ColorScheme, to url: URL) throws {
         let background = scheme == .dark ? Color(white: 0.16) : Color(white: 0.93)
-        let renderer = ImageRenderer(content: view.background(background).environment(\.colorScheme, scheme))
-        renderer.scale = 2
-        let image = try #require(renderer.cgImage)
-        let data = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
-        try data.write(to: url)
+        let host = NSHostingView(rootView: view.background(background))
+        host.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        host.frame.size = host.fittingSize
+        let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        host.display()
+        let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        try #require(bitmap.representation(using: .png, properties: [:])).write(to: url)
     }
 }
