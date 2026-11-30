@@ -65,6 +65,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleIconFile</key><string>Icon</string>
     <key>BuildTimestamp</key><string>${BUILD_TIMESTAMP}</string>
     <key>GitCommit</key><string>${GIT_COMMIT}</string>
+    <key>SUFeedURL</key><string>https://raw.githubusercontent.com/tornikegomareli/Telemetry/main/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>CS7EqGMvprKkjontSt/uLAG3gkw4CSwaMKVLd+W1UV4=</string>
+    <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUScheduledCheckInterval</key><integer>86400</integer>
+    <key>SUAutomaticallyUpdate</key><true/>
 </dict>
 </plist>
 PLIST
@@ -182,20 +187,17 @@ else
   CODESIGN_ARGS=(--force --timestamp --options runtime --sign "$APP_IDENTITY")
 fi
 
-# Sign embedded frameworks and their nested binaries before the app bundle.
-sign_frameworks() {
-  local fw
-  for fw in "$APP/Contents/Frameworks/"*.framework; do
-    if [[ ! -d "$fw" ]]; then
-      continue
-    fi
-    while IFS= read -r -d '' bin; do
-      codesign "${CODESIGN_ARGS[@]}" "$bin"
-    done < <(find "$fw" -type f -perm -111 -print0)
-    codesign "${CODESIGN_ARGS[@]}" "$fw"
-  done
-}
-sign_frameworks
+# Sign inside out: Sparkle's helpers, then the framework, then the app.
+# A seal hashes everything inside it, so any other order breaks it.
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+for target in \
+  "$SPARKLE/Versions/B/XPCServices/Downloader.xpc" \
+  "$SPARKLE/Versions/B/XPCServices/Installer.xpc" \
+  "$SPARKLE/Versions/B/Updater.app" \
+  "$SPARKLE/Versions/B/Autoupdate" \
+  "$SPARKLE"; do
+  codesign "${CODESIGN_ARGS[@]}" "$target"
+done
 
 codesign "${CODESIGN_ARGS[@]}" \
   --entitlements "$APP_ENTITLEMENTS" \

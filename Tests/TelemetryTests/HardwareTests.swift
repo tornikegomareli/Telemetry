@@ -48,7 +48,7 @@ struct HardwareTests {
         }
         for scheme in [ColorScheme.dark, .light] {
             try save(MenuBarLabel(monitor: monitor).padding(4), scheme: scheme, to: directory.appending(path: "label-\(scheme).png"))
-            try save(PanelView(monitor: monitor), scheme: scheme, to: directory.appending(path: "panel-\(scheme).png"))
+            try save(PanelView(monitor: monitor, checkForUpdates: {}), scheme: scheme, to: directory.appending(path: "panel-\(scheme).png"))
         }
     }
 

@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let monitor = Monitor()
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
+    private let updater = Updater()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let button = statusItem.button else { return }
@@ -38,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.behavior = .transient
         popover.delegate = self
         monitor.start()
+        updater.start()
     }
 
     @objc private func togglePanel() {
@@ -46,7 +48,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             return
         }
         guard let button = statusItem.button else { return }
-        let controller = NSHostingController(rootView: PanelView(monitor: monitor))
+        let panel = PanelView(monitor: monitor) { [weak self] in
+            self?.popover.performClose(nil)
+            self?.updater.checkForUpdates()
+        }
+        let controller = NSHostingController(rootView: panel)
         controller.sizingOptions = .preferredContentSize
         popover.contentViewController = controller
         monitor.isPanelOpen = true

@@ -4,6 +4,7 @@ import SwiftUI
 /// The dropdown panel with every metric.
 struct PanelView: View {
     let monitor: Monitor
+    let checkForUpdates: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -48,6 +49,7 @@ struct PanelView: View {
         HStack {
             LoginItemToggle()
             Spacer()
+            Button("Check for Updates…", action: checkForUpdates)
             Button("Quit Telemetry") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }

@@ -4,12 +4,14 @@ import PackageDescription
 let package = Package(
     name: "Telemetry",
     platforms: [.macOS(.v15)],
+    dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.9.5"),
+    ],
     targets: [
-        // C declarations for the SMC struct layout and the private IOHID sensor API.
         .target(name: "CSystem", path: "Sources/CSystem"),
         .executableTarget(
             name: "Telemetry",
-            dependencies: ["CSystem"],
+            dependencies: ["CSystem", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/Telemetry",
             swiftSettings: [.defaultIsolation(MainActor.self)],
             linkerSettings: [.linkedFramework("IOKit")]
